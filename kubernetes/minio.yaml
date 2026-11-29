@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: minio
+  namespace: velero
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: local-object-store}}
+  template:
+    metadata: {labels: {app: local-object-store}}
+    spec:
+      containers:
+        - name: minio
+          image: bitnamilegacy/minio@sha256:451fe6858cb770cc9d0e77ba811ce287420f781c7c1b806a386f6896471a349c
+          args: [server, /storage, --config-dir=/config]
+          env:
+            - name: MINIO_ROOT_USER
+              valueFrom: {secretKeyRef: {name: local-store, key: username}}
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom: {secretKeyRef: {name: local-store, key: password}}
+          ports: [{containerPort: 9000}]
+          readinessProbe: {httpGet: {path: /minio/health/ready, port: 9000}}
+          volumeMounts:
+            - {name: storage, mountPath: /storage}
+            - {name: config, mountPath: /config}
+      volumes:
+        - {name: storage, emptyDir: {}}
+        - {name: config, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: minio
+  namespace: velero
+spec:
+  selector: {app: local-object-store}
+  ports: [{port: 9000, targetPort: 9000}]
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: bucket-init
+  namespace: velero
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: mc
+          image: bitnamilegacy/minio-client@sha256:00dcc4e58ada0df45bb7d9ee435af98295f96c27c3c68292ce78ec700a87b511
+          command: [sh, -ec]
+          args:
+            - |
+              until mc --config-dir=/tmp/mc alias set lab http://minio:9000 "$S3_USER" "$S3_PASSWORD" >/dev/null 2>&1; do sleep 2; done
+              mc --config-dir=/tmp/mc mb --ignore-existing lab/velero
+          env:
+            - name: S3_USER
+              valueFrom: {secretKeyRef: {name: local-store, key: username}}
+            - name: S3_PASSWORD
+              valueFrom: {secretKeyRef: {name: local-store, key: password}}
