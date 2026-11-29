@@ -14,3 +14,4 @@ jobs:
       - run: terraform -chdir=terraform init -backend=false -input=false
       - run: terraform -chdir=terraform validate && terraform -chdir=terraform test
       - run: bash scripts/verify-restore.sh
+      - run: bash -n scripts/verify-velero.sh

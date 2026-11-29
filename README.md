@@ -23,6 +23,20 @@ The test uses a mocked AWS provider. The restore drill starts two disposable loc
 
 Verified 29 November 2026: Terraform validation and one mocked test passed; the local backup/restore drill restored both synthetic rows and matched their content digest. No AWS resources were provisioned. Local restore timing is not an AWS RTO or RPO measurement.
 
+## Kubernetes resource recovery with Velero
+
+With Docker, Kind, kubectl and Velero CLI 1.19.0 installed:
+
+```bash
+kind create cluster --name recovery-lab --image kindest/node:v1.34.3 --kubeconfig ./recovery-lab.kubeconfig
+bash scripts/verify-velero.sh ./recovery-lab.kubeconfig
+kind delete cluster --name recovery-lab --kubeconfig ./recovery-lab.kubeconfig
+```
+
+The script rejects non-loopback or non-Kind contexts and existing lab namespaces. It starts a cluster-internal MinIO store using digest-pinned evaluation images, generates ephemeral local-only credentials, installs Velero 1.19.0 and AWS-compatible object-store plugin 1.15.0, then backs up a synthetic namespace with snapshots disabled. It restores into a separate namespace and verifies the ConfigMap and real HTTP response. The AWS plugin talks only to MinIO, not AWS S3. Delete the disposable cluster after testing; the local store is intentionally ephemeral.
+
+Verified 29 November 2026: Velero Backup and Restore both reached `Completed`, the restored Deployment became Ready, and the original synthetic content matched over HTTP. This validates namespaced Kubernetes resources, not persistent volume data, database consistency, production MinIO durability or cloud snapshots. The MinIO evaluation pattern is based on the [Velero local evaluation guide](https://velero.io/docs/v1.19/contributions/minio/).
+
 ## Deployment boundary
 
 An actual AWS deployment is intentionally outside this local lab. It creates billable resources and requires separate approval, account-specific review and a recovery exercise.
