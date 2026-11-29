@@ -15,11 +15,17 @@ An Infrastructure as Code reference for creating encrypted, tag-driven AWS Backu
 terraform -chdir=terraform init -backend=false
 terraform -chdir=terraform fmt -check
 terraform -chdir=terraform validate
+terraform -chdir=terraform test
+bash scripts/verify-restore.sh
 ```
 
-## Deployment
+The test uses a mocked AWS provider. The restore drill starts two disposable local PostgreSQL containers, dumps synthetic rows, restores to the independent target and compares row count and a content digest. It cleans up its own containers and volumes.
 
-Set AWS credentials in your shell, then run `terraform -chdir=terraform apply`. This creates billable AWS resources; review the plan, retention policy, and recovery-point costs before applying.
+Verified 29 November 2026: Terraform validation and one mocked test passed; the local backup/restore drill restored both synthetic rows and matched their content digest. No AWS resources were provisioned. Local restore timing is not an AWS RTO or RPO measurement.
+
+## Deployment boundary
+
+An actual AWS deployment is intentionally outside this local lab. It creates billable resources and requires separate approval, account-specific review and a recovery exercise.
 
 ## Recovery runbook
 
