@@ -53,3 +53,12 @@ An actual AWS deployment is intentionally outside this local lab. It creates bil
 ## Security
 
 Do not commit Terraform state, credentials, or recovery-point identifiers. The provided `.gitignore` excludes local state files.
+## MongoDB logical recovery drill
+
+```bash
+bash mongo-recovery/verify.sh
+```
+
+The script creates independent MongoDB 8.0.38 source/restore containers with generated credentials and distinct volumes, writes two synthetic records with a unique order index and validator, and streams a gzip `mongodump` archive into a private temporary file. It hashes the archive, restores via `mongorestore` to the independent target, and compares sorted content, record count, index and active schema validation.
+
+Verified 30 November 2026: two documents restored with zero failures, archive SHA-256 remained identical, the unique index and validator were preserved, and invalid data was still rejected. The containers, volumes and temporary archive are removed. This is a logical backup of quiescent educational data, not an Atlas backup, ongoing-write consistency, production RTO/RPO or encrypted off-site storage proof.
