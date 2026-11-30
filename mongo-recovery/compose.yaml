@@ -1,0 +1,18 @@
+services:
+  source:
+    image: mongo:8.0.38
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: lab-admin
+      MONGO_INITDB_ROOT_PASSWORD: "${LAB_MONGO_SOURCE:?Run verify.sh}"
+    volumes:
+      - source-data:/data/db
+  restore:
+    image: mongo:8.0.38
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: lab-admin
+      MONGO_INITDB_ROOT_PASSWORD: "${LAB_MONGO_RESTORE:?Run verify.sh}"
+    volumes:
+      - restore-data:/data/db
+volumes:
+  source-data:
+  restore-data:

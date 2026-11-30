@@ -15,3 +15,4 @@ jobs:
       - run: terraform -chdir=terraform validate && terraform -chdir=terraform test
       - run: bash scripts/verify-restore.sh
       - run: bash -n scripts/verify-velero.sh
+      - run: bash mongo-recovery/verify.sh
